@@ -14,7 +14,8 @@ target_link_libraries(campello_jepa_tests campello_jepa GTest::gtest_main)
 # Without a GPU backend, campello_nn computes on the CPU instead. The GPU tests
 # would pass then without testing anything, so they're skipped.
 get_target_property(nn_definitions campello_nn COMPILE_DEFINITIONS)
-if("${nn_definitions}" MATCHES "CAMPELLO_NN_GPU_GENERIC_AVAILABLE")
+# On Windows it has one that has no shaders yet.
+if("${nn_definitions}" MATCHES "CAMPELLO_NN_GPU_GENERIC_AVAILABLE" AND NOT WIN32)
     target_compile_definitions(campello_jepa_tests PRIVATE HAS_GPU_GENERIC=1)
 endif()
 # Before the tests are listed, which runs the program.
