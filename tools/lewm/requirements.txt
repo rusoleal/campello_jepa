@@ -1,0 +1,6 @@
+# PyTorch 2.2.2 is the last one for Intel Macs. Newer ones should do elsewhere.
+torch==2.2.2
+numpy<2
+transformers==4.46.3
+safetensors
+einops
