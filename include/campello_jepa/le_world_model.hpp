@@ -106,6 +106,17 @@ namespace systems::leal::campello_jepa
         std::vector<float> rollout(std::span<const float> history, std::span<const float> pastActions,
                                    std::span<const float> candidates, std::int64_t steps);
 
+        /**
+         * @brief How far from a goal each of several candidate action sequences ends: the
+         * cost for a `CemPlanner`.
+         * @param goal [embeddingSize]: the embedding of an image of it.
+         * The other parameters are `rollout()`'s.
+         * @return [count]: the squared distance between the last embedding and the goal.
+         */
+        std::vector<float> goalCosts(std::span<const float> history, std::span<const float> pastActions,
+                                     std::span<const float> goal, std::span<const float> candidates,
+                                     std::int64_t steps);
+
     private:
         struct Impl;
         std::unique_ptr<Impl> impl_;

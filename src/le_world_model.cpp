@@ -488,4 +488,23 @@ namespace systems::leal::campello_jepa
         return result;
     }
 
+    std::vector<float> LeWorldModel::goalCosts(std::span<const float> history, std::span<const float> pastActions,
+                                               std::span<const float> goal, std::span<const float> candidates,
+                                               std::int64_t steps)
+    {
+        const std::size_t size = static_cast<std::size_t>(impl_->config.embeddingSize);
+        if (goal.size() != size)
+            throw std::invalid_argument("campello_jepa: goalCosts() takes the embedding of one goal");
+        const std::vector<float> futures = rollout(history, pastActions, candidates, steps);
+        const std::size_t length = static_cast<std::size_t>(steps) * size;
+        std::vector<float> costs(futures.size() / length);
+        for (std::size_t candidate = 0; candidate < costs.size(); ++candidate)
+        {
+            const float *last = futures.data() + (candidate + 1) * length - size;
+            for (std::size_t i = 0; i < size; ++i)
+                costs[candidate] += (last[i] - goal[i]) * (last[i] - goal[i]);
+        }
+        return costs;
+    }
+
 } // namespace systems::leal::campello_jepa

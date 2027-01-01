@@ -29,6 +29,7 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(campello_nn campello_weights)
 
 add_library(campello_jepa STATIC
+    src/cem_planner.cpp
     src/le_world_model.cpp
 )
 add_library(campello_jepa::campello_jepa ALIAS campello_jepa)
@@ -66,7 +67,9 @@ if(CAMPELLO_JEPA_BUILD_TESTS)
 endif()
 
 if(CAMPELLO_JEPA_BUILD_BENCHMARKS)
-    add_executable(lewm_benchmark benchmarks/lewm_benchmark.cpp)
-    target_link_libraries(lewm_benchmark campello_jepa)
-    campello_jepa_copy_dlls(lewm_benchmark)
+    foreach(name lewm_benchmark lewm_plan_benchmark)
+        add_executable(${name} benchmarks/${name}.cpp)
+        target_link_libraries(${name} campello_jepa)
+        campello_jepa_copy_dlls(${name})
+    endforeach()
 endif()

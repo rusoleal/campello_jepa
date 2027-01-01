@@ -42,4 +42,4 @@ jobs:
         run: cmake --build build --config Release --target campello_jepa_tests
 
       - name: Test
-        run: ctest --test-dir build -C Release --no-tests=error --output-on-failure -R LeWorldModel
+        run: ctest --test-dir build -C Release --no-tests=error --output-on-failure -R "CemPlanner|LeWorldModel"
