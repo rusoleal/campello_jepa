@@ -1,8 +1,9 @@
 """Saves what the official PyTorch code answers, for the tests to compare with.
 
     git clone https://github.com/lucas-maes/le-wm   # made with commit 8edfeb3
-    python reference.py <le-wm> tiny <folder>
-    python reference.py <le-wm> checkpoint <folder with weights.pt and config.json>
+    git clone https://github.com/galilai-group/stable-worldmodel   # commit 21446f1
+    python reference.py <le-wm> <stable-worldmodel> tiny <folder>
+    python reference.py <le-wm> <stable-worldmodel> checkpoint <folder with weights.pt and config.json>
 
 `tiny` makes a small model with random weights (tests/fixtures); `checkpoint` uses a real one. Both write
 model.safetensors and reference.safetensors in the folder.
@@ -11,6 +12,7 @@ model.safetensors and reference.safetensors in the folder.
 import argparse
 import json
 import sys
+import types
 from pathlib import Path
 
 import numpy as np
@@ -22,6 +24,7 @@ from convert import ENCODER_HEADS, save
 
 parser = argparse.ArgumentParser()
 parser.add_argument("lewm", type=Path)
+parser.add_argument("worldmodel", type=Path)
 parser.add_argument("kind", choices=["tiny", "checkpoint"])
 parser.add_argument("folder", type=Path)
 args = parser.parse_args()
@@ -111,6 +114,44 @@ with torch.no_grad():
         "rollout_1": rollout(1),
         "rollout_3": rollout(3),
     }
+
+
+def official_solver():
+    """stable-worldmodel's CEMSolver, without what its package needs for the environments and we don't."""
+    for name in ["stable_worldmodel", "stable_worldmodel.planning", "stable_worldmodel.planning.solver"]:
+        package = sys.modules[name] = types.ModuleType(name)
+        package.__path__ = [str(args.worldmodel.joinpath(*name.split(".")))]
+    gym, spaces = types.ModuleType("gymnasium"), types.ModuleType("gymnasium.spaces")
+    gym.Space = spaces.Space = type("Space", (), {})
+    gym.spaces, spaces.Box = spaces, type("Box", (gym.Space,), {})
+    sys.modules.update({"gymnasium": gym, "gymnasium.spaces": spaces})
+    from stable_worldmodel.planning.solver.cem import CEMSolver
+
+    return CEMSolver, spaces.Box
+
+
+# Plan from the first frame to the last one, and keep the random values, for ours to use the same.
+CEMSolver, Box = official_solver()
+CANDIDATES, ITERATIONS = (32, 4) if args.kind == "tiny" else (64, 3)
+noise, costs = [], []
+randn, get_cost = torch.randn, model.get_cost
+torch.randn = lambda *a, **k: noise.append(randn(*a, **k)) or noise[-1].clone()
+model.get_cost = lambda *a: costs.append(get_cost(*a)) or costs[-1]
+solver = CEMSolver(model, num_samples=CANDIDATES, n_steps=ITERATIONS, topk=CANDIDATES // 8, seed=7)
+space = Box()
+space.shape = (1, action["input_dim"])
+solver.configure(action_space=space, n_envs=1, config=types.SimpleNamespace(horizon=STEPS, action_block=1))
+plan = solver.solve({"pixels": pixels[None, :1], "goal": pixels[None, 2:], "action": torch.zeros(1, 1, action["input_dim"])})
+torch.randn = randn
+out |= {
+    "plan_noise": torch.cat(noise),
+    "plan_costs": torch.cat(costs),
+    "plan_actions": plan["actions"][0],
+    "plan_deviation": plan["var"][0][0],  # it calls it var, but it's the deviation
+}
+# If the last elite and the next one cost almost the same, rounding could swap them.
+ordered = out["plan_costs"].sort(1).values
+print("relative gap after the elites:", (ordered[:, CANDIDATES // 8] / ordered[:, CANDIDATES // 8 - 1] - 1).tolist())
 save_file({k: v.contiguous().clone() for k, v in out.items()}, args.folder / "reference.safetensors")
 for k, v in out.items():
     print(k, tuple(v.shape), f"mean {v.float().mean():.4f} std {v.float().std():.4f}")

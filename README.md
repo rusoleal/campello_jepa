@@ -2,7 +2,7 @@
 
 JEPA (Joint-Embedding Predictive Architecture) world models in C++20, for apps and games.
 
-**Status: early.** LeWorldModel runs, and matches PyTorch. There is no planner yet.
+**Status: early.** LeWorldModel runs and plans, and matches PyTorch. It's not fast enough yet to plan in real time.
 
 A JEPA model predicts the *embedding* of what comes next, not its pixels. With actions as an input it becomes a
 world model that a planner can search: try many action sequences in embedding space, and keep the one that ends
@@ -31,16 +31,38 @@ auto model = campello_jepa::LeWorldModel::loadFromFile(context, "model.safetenso
 std::vector<float> now = model->encode(model->preprocess(image));
 std::vector<float> goal = model->encode(model->preprocess(goalImage));
 
-// Where each of many candidate action sequences, of 5 steps, would lead:
-// [candidates, 5, embeddingSize]. The best one ends closest to `goal`.
-std::vector<float> futures = model->rollout(now, {}, candidates, 5);
+// The 5 actions that lead closest to the goal (#include <campello_jepa/cem_planner.hpp>)
+campello_jepa::CemPlannerConfig config;
+config.actionSize = model->config().actionSize;
+campello_jepa::CemPlanner planner(config);
+auto plan = planner.plan([&](std::span<const float> candidates) {
+    return model->goalCosts(now, {}, goal, candidates, config.horizon);
+});
 ```
 
-Actions have to be normalized as in training, with the mean and deviation of the training data. The official
+To replan after taking some steps, pass the rest of `plan.actions` to `plan()` as the start. `rollout()` gives the
+embeddings that action sequences lead to, for a cost of your own.
+
+Actions, also the plan's, have to be normalized as in training, with the mean and deviation of the training data. The official
 checkpoints don't include those.
 
 **Accuracy:** with the Push-T checkpoint, embeddings, predictions and 5-step rollouts are within 0.00001 of the
 official PyTorch code (they have a deviation of about 1), on the CPU, MPSGraph and campello_gpu's Metal.
+
+With the same random values, the planner gives the same plans as the official one, too.
+
+**Planning needs less than the defaults**, which are the paper's. This is how much of the distance to the goal was
+left, in the mean of 10 goals that the Push-T checkpoint says can be reached. It measures the search, not whether
+the plans work in the real world:
+
+| Candidates (a tenth are elites) | 5 iterations | 10 iterations | 30 iterations |
+|---|---|---|---|
+| 50 | 5.2% | 2.5% | 2.0% |
+| 100 | 8.1% | 3.5% | 1.5% |
+| 300 (default) | 16.2% | 7.7% | 1.6% |
+
+On an Intel UHD 630, an iteration takes 0.7 s with 50 or 100 candidates, and 1.15 s with 300.
+`benchmarks/lewm_plan_benchmark.cpp` measures both.
 
 **Choose `DeviceType::Gpu` on Apple devices.** `GpuGeneric`, the one there is for Android and Linux, is still much
 slower: 27 s rather than 1.1 s for 300 candidates of 5 steps on an Intel UHD 630.
@@ -48,8 +70,8 @@ slower: 27 s rather than 1.1 s for 300 candidates of 5 steps on an Intel UHD 630
 ## Plan
 
 1. ~~LeWorldModel~~
-2. Planner: cross-entropy method with replanning.
-3. Faster matrix multiplication in campello_nn's `GpuGeneric`.
+2. ~~Planner: cross-entropy method~~
+3. Speed, in campello_nn: PyTorch rolls out 26 times faster on the same CPU.
 4. Other models, such as V-JEPA 2.
 
 Inference only: models are trained elsewhere, in PyTorch.
@@ -59,7 +81,7 @@ Inference only: models are trained elsewhere, in PyTorch.
 ```bash
 cmake -B build -DCAMPELLO_JEPA_BUILD_TESTS=ON
 cmake --build build --target campello_jepa_tests
-ctest --test-dir build -R LeWorldModel
+ctest --test-dir build -R "CemPlanner|LeWorldModel"
 ```
 
 They compare with what the official PyTorch code answered for a tiny model with random weights. To compare with a

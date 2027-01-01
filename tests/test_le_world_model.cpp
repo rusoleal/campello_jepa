@@ -4,6 +4,7 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
@@ -14,11 +15,14 @@
 #include <string>
 #include <vector>
 
+#include <campello_jepa/cem_planner.hpp>
 #include <campello_jepa/le_world_model.hpp>
 #include <campello_weights/safetensors_reader.hpp>
 
 namespace cnn = systems::leal::campello_nn;
 namespace cw = systems::leal::campello_weights;
+using systems::leal::campello_jepa::CemPlanner;
+using systems::leal::campello_jepa::CemPlannerConfig;
 using systems::leal::campello_jepa::LeWorldModel;
 
 namespace
@@ -179,6 +183,42 @@ TEST_P(LeWorldModelTest, RollsOutFromThreeFrames)
                expected("rollout_3"), kTolerance);
 }
 
+// From the first frame to the last one, with the random values that PyTorch used.
+TEST_P(LeWorldModelTest, Plans)
+{
+    const std::size_t size = model->config().embeddingSize;
+    const std::vector<float> embeddings = expected("embeddings");
+    const std::span<const float> now = std::span(embeddings).first(size), goal = std::span(embeddings).last(size);
+    const std::vector<float> noise = expected("plan_noise"); // [iterations, candidates, horizon, actionSize]
+    const std::vector<float> expectedCosts = expected("plan_costs"); // [iterations, candidates]
+
+    CemPlannerConfig config;
+    config.actionSize = model->config().actionSize;
+    config.iterations = reference->find("plan_costs")->shape.at(0);
+    config.candidates = reference->find("plan_costs")->shape.at(1);
+    config.elites = config.candidates / 8;
+    std::size_t used = 0;
+    config.noise = [&](std::span<float> values) {
+        ASSERT_LE(used + values.size(), noise.size());
+        std::copy_n(noise.begin() + used, values.size(), values.begin());
+        used += values.size();
+    };
+
+    std::vector<float> costs;
+    const CemPlanner::Plan plan = CemPlanner(config).plan([&](std::span<const float> candidates) {
+        const std::vector<float> some = model->goalCosts(now, {}, goal, candidates, config.horizon);
+        costs.insert(costs.end(), some.begin(), some.end());
+        return some;
+    });
+    EXPECT_EQ(used, noise.size());
+    // Sums of squares, of up to some thousands: compared relative to their size.
+    ASSERT_EQ(costs.size(), expectedCosts.size());
+    for (std::size_t i = 0; i < costs.size(); ++i)
+        ASSERT_NEAR(costs[i], expectedCosts[i], 1e-4f * expectedCosts[i]) << "at " << i;
+    expectNear(plan.deviation, expected("plan_deviation"), kTolerance);
+    expectNear(plan.actions, expected("plan_actions"), kTolerance);
+}
+
 INSTANTIATE_TEST_SUITE_P(Devices, LeWorldModelTest,
                          ::testing::Values(Case{cnn::DeviceType::Cpu, false}, Case{cnn::DeviceType::Gpu, false},
                                            Case{cnn::DeviceType::GpuGeneric, false}, Case{cnn::DeviceType::Cpu, true},
@@ -209,6 +249,7 @@ TEST(LeWorldModel, RejectsWrongSizes)
     EXPECT_THROW(model->rollout(z.first(2 * size), {}, z.first(5 * action), 5), std::invalid_argument);
     EXPECT_THROW(model->rollout(z.first(size), {}, z.first(5 * action + 1), 5), std::invalid_argument);
     EXPECT_THROW(model->rollout({}, {}, z.first(action), 1), std::invalid_argument);
+    EXPECT_THROW(model->goalCosts(z.first(size), {}, z.first(2 * size), z.first(action), 1), std::invalid_argument);
 }
 
 TEST(LeWorldModel, RejectsOtherFiles)

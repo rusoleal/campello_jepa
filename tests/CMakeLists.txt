@@ -6,7 +6,7 @@ FetchContent_Declare(
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
-add_executable(campello_jepa_tests test_le_world_model.cpp)
+add_executable(campello_jepa_tests test_cem_planner.cpp test_le_world_model.cpp)
 target_compile_definitions(campello_jepa_tests PRIVATE
     CAMPELLO_JEPA_TEST_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/fixtures"
 )
