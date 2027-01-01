@@ -67,11 +67,34 @@ namespace
         return name + (info.param.real ? "Checkpoint" : "Tiny");
     }
 
+    bool hasBackend(cnn::DeviceType device)
+    {
+        switch (device)
+        {
+        case cnn::DeviceType::Gpu:
+#if defined(__APPLE__) || defined(_WIN32)
+            return true;
+#else
+            return false;
+#endif
+        case cnn::DeviceType::GpuGeneric:
+#ifdef HAS_GPU_GENERIC
+            return true;
+#else
+            return false;
+#endif
+        default:
+            return true;
+        }
+    }
+
     class LeWorldModelTest : public ::testing::TestWithParam<Case>
     {
     protected:
         void SetUp() override
         {
+            if (!hasBackend(GetParam().device))
+                GTEST_SKIP() << "campello_nn has no such backend here";
             std::string folder = kTiny;
             if (GetParam().real)
             {
