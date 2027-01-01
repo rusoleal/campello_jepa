@@ -61,17 +61,22 @@ the plans work in the real world:
 | 100 | 8.1% | 3.5% | 1.5% |
 | 300 (default) | 16.2% | 7.7% | 1.6% |
 
-On an Intel UHD 630, an iteration takes 0.7 s with 50 or 100 candidates, and 1.15 s with 300.
-`benchmarks/lewm_plan_benchmark.cpp` measures both.
+**Speed:** an iteration on a 6-core Intel Mac, whose GPU is a UHD 630:
 
-**Choose `DeviceType::Gpu` on Apple devices.** `GpuGeneric`, the one there is for Android and Linux, is still much
-slower: 27 s rather than 1.1 s for 300 candidates of 5 steps on an Intel UHD 630.
+| Candidates | `Cpu` | `Gpu` (MPSGraph) |
+|---|---|---|
+| 50 | 0.12 s | 0.66 s |
+| 300 | 0.68 s | 1.03 s |
+
+So with a small GPU like this one, choose `DeviceType::Cpu`. Measure both on other devices, with
+`benchmarks/lewm_plan_benchmark.cpp`; Apple Silicon hasn't been measured. `GpuGeneric`, the GPU there is for Android
+and Linux, is still much slower: 27 s for 300 candidates of 5 steps on the UHD 630.
 
 ## Plan
 
 1. ~~LeWorldModel~~
 2. ~~Planner: cross-entropy method~~
-3. Speed, in campello_nn: PyTorch rolls out 26 times faster on the same CPU.
+3. Speed, in campello_nn: ~~the CPU~~ (now about as fast as PyTorch), then `GpuGeneric`.
 4. Other models, such as V-JEPA 2.
 
 Inference only: models are trained elsewhere, in PyTorch.
