@@ -42,6 +42,24 @@ target_link_libraries(campello_jepa PUBLIC
     campello_weights::campello_weights
 )
 
+# Windows looks for DLLs beside the program: campello_gpu's, and DirectML's,
+# which isn't a CMake target, so campello_nn tells where it is.
+function(campello_jepa_copy_dlls target)
+    if(WIN32)
+        get_target_property(directml_dll campello_nn CAMPELLO_NN_DIRECTML_DLL)
+        if(NOT directml_dll)
+            message(FATAL_ERROR "campello_jepa: campello_nn doesn't tell where DirectML.dll is")
+        endif()
+        add_custom_command(TARGET ${target} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "${directml_dll}"
+                $<TARGET_RUNTIME_DLLS:${target}>
+                $<TARGET_FILE_DIR:${target}>
+            COMMAND_EXPAND_LISTS
+        )
+    endif()
+endfunction()
+
 if(CAMPELLO_JEPA_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
@@ -50,4 +68,5 @@ endif()
 if(CAMPELLO_JEPA_BUILD_BENCHMARKS)
     add_executable(lewm_benchmark benchmarks/lewm_benchmark.cpp)
     target_link_libraries(lewm_benchmark campello_jepa)
+    campello_jepa_copy_dlls(lewm_benchmark)
 endif()
