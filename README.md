@@ -71,7 +71,7 @@ slower: 27 s rather than 1.1 s for 300 candidates of 5 steps on an Intel UHD 630
 
 1. ~~LeWorldModel~~
 2. ~~Planner: cross-entropy method~~
-3. Speed, in campello_nn: PyTorch plans 19 times faster on the same CPU.
+3. Speed, in campello_nn: PyTorch rolls out 26 times faster on the same CPU.
 4. Other models, such as V-JEPA 2.
 
 Inference only: models are trained elsewhere, in PyTorch.
