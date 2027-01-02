@@ -19,7 +19,7 @@ option(CAMPELLO_JEPA_BUILD_BENCHMARKS "Build benchmarks" OFF)
 FetchContent_Declare(
     campello_nn
     GIT_REPOSITORY https://github.com/rusoleal/campello_nn.git
-    GIT_TAG v0.7.0
+    GIT_TAG v0.7.1
 )
 FetchContent_Declare(
     campello_weights
