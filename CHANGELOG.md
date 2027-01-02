@@ -7,6 +7,7 @@
 
 ### Changed
 - The README no longer says that planning needs less than the defaults: 50 candidates and 10 iterations solve 35 of 50.
+  When speed matters it recommends 100 and 30, which solve 45 in about a third of the time.
 
 ## [0.1.0] - 2027-01-02
 
