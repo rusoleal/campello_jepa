@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.0] - Unreleased
+## [0.1.0] - 2027-01-02
 
 ### Added
 - `LeWorldModel`: embeds images, predicts the embedding that follows an action, and rolls out candidate action

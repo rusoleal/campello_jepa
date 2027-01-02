@@ -2,7 +2,8 @@
 
 JEPA (Joint-Embedding Predictive Architecture) world models in C++20, for apps and games.
 
-**Status: early.** LeWorldModel runs and plans, and matches PyTorch. It's not fast enough yet to plan in real time.
+**Status: early.** LeWorldModel runs and plans, and matches PyTorch. Whether its plans solve
+the task, in the Push-T simulation, hasn't been tested yet.
 
 A JEPA model predicts the *embedding* of what comes next, not its pixels. With actions as an input it becomes a
 world model that a planner can search: try many action sequences in embedding space, and keep the one that ends
