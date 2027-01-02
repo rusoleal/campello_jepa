@@ -67,7 +67,7 @@ if(CAMPELLO_JEPA_BUILD_TESTS)
 endif()
 
 if(CAMPELLO_JEPA_BUILD_BENCHMARKS)
-    foreach(name lewm_benchmark lewm_plan_benchmark)
+    foreach(name lewm_benchmark lewm_plan_benchmark lewm_push_t)
         add_executable(${name} benchmarks/${name}.cpp)
         target_link_libraries(${name} campello_jepa)
         campello_jepa_copy_dlls(${name})

@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- `tools/lewm/push_t`: tests whether the plans solve the Push-T task. With the defaults of `CemPlanner`, 47 of 50 do.
+
+### Changed
+- The README no longer says that planning needs less than the defaults: 50 candidates and 10 iterations solve 35 of 50.
+
 ## [0.1.0] - 2027-01-02
 
 ### Added
