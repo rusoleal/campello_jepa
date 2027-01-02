@@ -68,15 +68,22 @@ the plans work in the real world:
 | 50 | 0.12 s | 0.66 s |
 | 300 | 0.68 s | 1.03 s |
 
-So with a small GPU like this one, choose `DeviceType::Cpu`. Measure both on other devices, with
-`benchmarks/lewm_plan_benchmark.cpp`; Apple Silicon hasn't been measured. `GpuGeneric`, the GPU there is for Android
-and Linux, is still much slower: 27 s for 300 candidates of 5 steps on the UHD 630.
+With `GpuGeneric`, the GPU there is for Android and Linux, on a Galaxy Tab S7 FE (Adreno 642L):
+
+| Candidates | `Cpu` | `GpuGeneric` |
+|---|---|---|
+| 50 | 0.98 s | 0.41 s |
+| 300 | 3.1 s | 2.4 s |
+
+Encoding an image is faster on that tablet's CPU: 0.14 s, against 0.32 s. So which device is best depends on the
+hardware: measure with `benchmarks/lewm_plan_benchmark.cpp`. Apple Silicon hasn't been measured. On a Mac, `GpuGeneric`
+is much slower than `Gpu`.
 
 ## Plan
 
 1. ~~LeWorldModel~~
 2. ~~Planner: cross-entropy method~~
-3. Speed, in campello_nn: ~~the CPU~~ (now about as fast as PyTorch), then `GpuGeneric`.
+3. Speed, in campello_nn: ~~the CPU~~ (now about as fast as PyTorch), ~~`GpuGeneric` on Android~~, then its convolutions.
 4. Other models, such as V-JEPA 2.
 
 Inference only: models are trained elsewhere, in PyTorch.
