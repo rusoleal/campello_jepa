@@ -60,13 +60,10 @@ many of 50 tests were solved:
 | Who acts | Solved |
 |---|---|
 | Nobody, or random actions | 0% |
-| The planner, with 50 candidates and 10 iterations | 70% |
-| The planner, with its defaults, which are the paper's (300 and 30) | **94%** |
-| The planner, with 50 and 10, and a new plan after every step of the model | 30% |
+| The planner, with its defaults, which are the paper's | **94%** |
 | The recorded actions | 100% |
 
-With 50 tests, the 94% could be from about 84% to 98%. Carry out the whole plan before making the next one, as the
-paper does. `tools/lewm/push_t/evaluate.py` runs these tests:
+With 50 tests, the 94% could be from about 84% to 98%. `tools/lewm/push_t/evaluate.py` runs these tests:
 
 ```bash
 pip install -r tools/lewm/push_t/requirements.txt
@@ -75,15 +72,20 @@ cmake -B build -DCAMPELLO_JEPA_BUILD_BENCHMARKS=ON && cmake --build build --targ
 python tools/lewm/push_t/evaluate.py build/lewm_push_t model.safetensors <folder>/situations.npz
 ```
 
-**Cheaper searches** come close to the goal as the model sees it, but that isn't enough to solve the task as often:
-50 candidates and 10 iterations leave 2.5% of the distance here, and solve 70%. This is how much of the distance was
-left, in the mean of 10 goals that the checkpoint says can be reached:
+**When speed matters, use 100 candidates and 30 iterations.** The same 50 tests, with the time of a plan on the CPU
+of a 6-core Intel Mac:
 
-| Candidates (a tenth are elites) | 5 iterations | 10 iterations | 30 iterations |
+| Candidates (a tenth are elites) | Iterations | Solved | A plan takes |
 |---|---|---|---|
-| 50 | 5.2% | 2.5% | 2.0% |
-| 100 | 8.1% | 3.5% | 1.5% |
-| 300 (default) | 16.2% | 7.7% | 1.6% |
+| 50 | 10 | 70% | 1.5 s |
+| 100 | 10 | 76% | 2.6 s |
+| 50 | 30 | 76% | 4.3 s |
+| 300 | 10 | 86% | 7.0 s |
+| **100** | **30** | **90%** | **7.3 s** |
+| 300 (default) | 30 | 94% | 20 s |
+
+50 tests can't tell apart results as close as the last three. Carry out the whole plan before making the next one, as
+the paper does: with 50 candidates, 10 iterations and a new plan after every step of the model, only 30% were solved.
 
 **Speed:** an iteration on a 6-core Intel Mac, whose GPU is a UHD 630:
 
